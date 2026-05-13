@@ -248,7 +248,11 @@ Responde SOLO con el texto del post, sin explicaciones ni comillas.`;
     try {
       const res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': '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',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
         body: JSON.stringify({
           model: 'claude-sonnet-4-20250514',
           max_tokens: 1000,
