@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador de Posts con IA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      max-width: 600px;
+      width: 100%;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #111;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #888;
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .campo {
+      margin-bottom: 1.2rem;
+    }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 6px 16px;
+      border-radius: 99px;
+      border: 1px solid #ddd;
+      font-size: 13px;
+      cursor: pointer;
+      background: white;
+      color: #555;
+      transition: all 0.15s;
+    }
+
+    .chip.active {
+      background: #111;
+      color: white;
+      border-color: #111;
+    }
+
+    textarea {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-family: sans-serif;
+      resize: vertical;
+      outline: none;
+      transition: border 0.15s;
+    }
+
+    textarea:focus { border-color: #aaa; }
+
+    .btn-generar {
+      width: 100%;
+      padding: 12px;
+      background: #111;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-generar:hover { background: #333; }
+    .btn-generar:disabled { background: #aaa; cursor: not-allowed; }
+
+    .resultado {
+      margin-top: 1.5rem;
+      background: #f9f9f9;
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      min-height: 80px;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #111;
+      white-space: pre-wrap;
+      border: 1px solid #eee;
+    }
+
+    .resultado.placeholder { color: #bbb; font-size: 14px; }
+
+    .acciones {
+      display: none;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-sec {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      background: white;
+      font-size: 13px;
+      cursor: pointer;
+      color: #555;
+    }
+
+    .btn-sec:hover { background: #f5f5f5; }
+
+    .chars {
+      font-size: 12px;
+      color: #bbb;
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #fff4;
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: -2px;
+      margin-right: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>✨ Generador de Posts con IA</h1>
+  <p class="subtitle">Escribe tu tema y la IA crea el post perfecto para ti</p>
+
+  <div class="campo">
+    <label>Red social</label>
+    <div class="chips" id="red-chips">
+      <div class="chip active" data-val="Instagram">Instagram</div>
+      <div class="chip" data-val="Twitter/X">Twitter/X</div>
+      <div class="chip" data-val="LinkedIn">LinkedIn</div>
+      <div class="chip" data-val="TikTok">TikTok</div>
+    </div>
+  </div>
+
+  <div class="campo">
+    <label>Tono</label>
+    <div class="chips" id="tono-chips">
+      <div class="chip active" data-val="divertido">😄 Divertido</div>
+      <div class="chip" data-val="profesional">💼 Profesional</div>
+      <div class="chip" data-val="inspirador">🔥 Inspirador</div>
+      <div class="chip" data-val="informativo">📚 Informativo</div>
+    </div>
+  </div>
+
+  <div class="campo">
+    <label>Tema del post</label>
+    <textarea id="tema" rows="3" placeholder="Ej: quiero promocionar mi tienda de ropa, hoy lanzo una oferta del 20%..."></textarea>
+  </div>
+
+  <button class="btn-generar" id="btn" onclick="generarPost()">✨ Generar post</button>
+
+  <div class="resultado placeholder" id="resultado">Tu post aparecerá aquí...</div>
+  <div class="chars" id="chars"></div>
+  <div class="acciones" id="acciones">
+    <button class="btn-sec" onclick="copiar()">📋 Copiar</button>
+    <button class="btn-sec" onclick="generarPost()">🔄 Regenerar</button>
+  </div>
+</div>
+
+<script>
+  let red = 'Instagram';
+  let tono = 'divertido';
+  let textoFinal = '';
+
+  // Chips de red social
+  document.querySelectorAll('#red-chips .chip').forEach(c => {
+    c.onclick = () => {
+      document.querySelectorAll('#red-chips .chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      red = c.dataset.val;
+    };
+  });
+
+  // Chips de tono
+  document.querySelectorAll('#tono-chips .chip').forEach(c => {
+    c.onclick = () => {
+      document.querySelectorAll('#tono-chips .chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      tono = c.dataset.val;
+    };
+  });
+
+  async function generarPost() {
+    const tema = document.getElementById('tema').value.trim();
+    if (!tema) {
+      alert('Escribe el tema del post primero');
+      return;
+    }
+
+    const btn = document.getElementById('btn');
+    const resultado = document.getElementById('resultado');
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Generando...';
+    resultado.className = 'resultado placeholder';
+    resultado.textContent = 'La IA está escribiendo tu post...';
+    document.getElementById('acciones').style.display = 'none';
+    document.getElementById('chars').textContent = '';
+
+    const prompt = `Eres un experto en redes sociales y copywriting.
+Crea UN post para ${red} con tono ${tono} sobre: "${tema}".
+Incluye emojis relevantes, hashtags para ${red} y una llamada a la acción.
+Responde SOLO con el texto del post, sin explicaciones ni comillas.`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      const data = await res.json();
+      textoFinal = data.content[0].text;
+      resultado.className = 'resultado';
+      resultado.textContent = textoFinal;
+      document.getElementById('chars').textContent = textoFinal.length + ' caracteres';
+      document.getElementById('acciones').style.display = 'flex';
+
+    } catch (e) {
+      resultado.className = 'resultado placeholder';
+      resultado.textContent = 'Error al conectar. Revisa tu conexión e inténtalo de nuevo.';
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '✨ Generar post';
+  }
+
+  function copiar() {
+    if (!textoFinal) return;
+    navigator.clipboard.writeText(textoFinal);
+    const btn = event.target;
+    btn.textContent = '✅ Copiado';
+    setTimeout(() => { btn.textContent = '📋 Copiar'; }, 1500);
+  }
+</script>
+
+</body>
+</html>
